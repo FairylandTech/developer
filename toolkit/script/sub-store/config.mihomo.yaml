@@ -240,6 +240,10 @@ rules:
   # 内网、保留地址、私有 IP 直连，避免泄漏真实 IP
   - "RULE-SET,private,DIRECT"
   - "RULE-SET,private-ip,DIRECT,no-resolve"
+  # 国内域名、国内 IP 直连，避免污染与 GFW 阻断
+  # - "RULE-SET,direct,DIRECT"
+  - "RULE-SET,direct-patterns,DIRECT"
+  - "RULE-SET,cn_ip,DIRECT"
   # 拒绝规则
   - "RULE-SET,reject,REJECT"
   # 公网 STUN/TURN 与网页共用 Proxy。节点不支持 UDP 时，下一条拒绝同一流量。
@@ -343,10 +347,6 @@ rules:
   - "RULE-SET,proxy-patterns,Proxy"
   - "RULE-SET,not-cn,Proxy"
   - "RULE-SET,proxy-ip,Proxy"
-  # 国内域名、国内 IP 直连，避免污染与 GFW 阻断 (优先国际规则，国内兜底，如果国内没有命中，走 Miss)
-  - "RULE-SET,direct,DIRECT"
-  - "RULE-SET,direct-patterns,DIRECT"
-  - "RULE-SET,cn_ip,DIRECT"
   - "MATCH,Miss"
 
 # 规则集 type：可选http/file/inline  behavior：可选domain/ipcidr/classical format：可选yaml/text/mrs
