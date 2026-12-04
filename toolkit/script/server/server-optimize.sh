@@ -4,6 +4,7 @@
 #  适用：Ubuntu 26.04 / 24.04 / 22.04 LTS，Debian 13 (trixie) / 12 (bookworm)
 #
 #  默认执行（安全、可回滚）：
+#    - 网络前置：IPv4 优先；无公网 IPv6 时 apt 只走 IPv4；国内镜像源换回官方源
 #    - 系统更新 + 常用运维工具
 #    - 内核参数 (sysctl)：网络栈 / BBR / 内存 / 文件句柄
 #    - 进程资源限制 (ulimit / systemd)
@@ -18,6 +19,7 @@
 #    --firewall         启用 UFW 防火墙（自动放行当前 SSH 端口）
 #    --no-update        跳过 apt 更新与软件安装
 #    --no-speedtest     跳过安装 Speedtest CLI
+#    --keep-mirror      保留当前 apt 软件源（国内服务器请加此参数）
 #    --dry-run          仅打印将执行的操作，不做修改
 #
 #  用法：sudo bash server-optimize.sh [选项]
@@ -32,9 +34,11 @@ SSH_HARDEN=0
 FIREWALL=0
 DO_UPDATE=1
 DO_SPEEDTEST=1
+KEEP_MIRROR=0
 DRY_RUN=0
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+# 打印文件头注释作为帮助（遇到第一行非注释即停止，增删选项无需改行号）
+usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "$0"; exit 0; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -44,6 +48,7 @@ while [[ $# -gt 0 ]]; do
     --firewall)   FIREWALL=1; shift ;;
     --no-update)  DO_UPDATE=0; shift ;;
     --no-speedtest) DO_SPEEDTEST=0; shift ;;
+    --keep-mirror)  KEEP_MIRROR=1; shift ;;
     --dry-run)    DRY_RUN=1; shift ;;
     -h|--help)    usage ;;
     *) echo "未知参数: $1"; usage ;;
@@ -110,12 +115,73 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 # ============================================================================
+# 0. 网络前置：IPv4 优先 + 软件源检查（放在 apt 之前，避免更新卡住）
+# ============================================================================
+step "0. IPv4 优先 / 软件源检查"
+
+# 系统级：getaddrinfo 优先返回 IPv4（对 curl、apt、docker pull 等都生效）
+GAI=/etc/gai.conf
+GAI_LINE='precedence ::ffff:0:0/96  100'
+if grep -qE '^[[:space:]]*precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100' "$GAI" 2>/dev/null; then
+  ok "gai.conf 已配置 IPv4 优先"
+elif (( DRY_RUN )); then
+  echo "  [dry-run] 追加 '$GAI_LINE' 到 $GAI"
+else
+  backup "$GAI"
+  echo "$GAI_LINE" >> "$GAI"
+  ok "已设置 IPv4 优先（$GAI）"
+fi
+
+# 没有公网 IPv6 时让 apt 只走 IPv4，避免卡在 [Connecting to ... (IPv6 地址)]
+HAS_IPV6=0
+if command -v ip &>/dev/null && ip -6 addr show scope global 2>/dev/null | grep -q inet6; then
+  HAS_IPV6=1
+fi
+if (( HAS_IPV6 )); then
+  info "检测到公网 IPv6，apt 保持双栈（仍为 IPv4 优先）"
+else
+  info "未检测到公网 IPv6，apt 将强制使用 IPv4"
+  write_file /etc/apt/apt.conf.d/99force-ipv4 <<'EOF'
+Acquire::ForceIPv4 "true";
+EOF
+fi
+
+# 软件源若指向国内镜像，换回官方源（官方源走全球 CDN）；国内服务器用 --keep-mirror 跳过
+CN_MIRROR_RE='mirrors\.(tuna\.tsinghua\.edu\.cn|aliyun\.com|ustc\.edu\.cn|163\.com|huaweicloud\.com|cloud\.tencent\.com|tencentyun\.com|bfsu\.edu\.cn|nju\.edu\.cn|sjtug\.sjtu\.edu\.cn)'
+if (( KEEP_MIRROR )); then
+  info "保留当前软件源（--keep-mirror）"
+else
+  mapfile -t SRC_FILES < <(grep -lE "$CN_MIRROR_RE" /etc/apt/sources.list \
+      /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true)
+  if (( ${#SRC_FILES[@]} == 0 )); then
+    ok "软件源未使用国内镜像"
+  else
+    for f in "${SRC_FILES[@]}"; do
+      warn "$f 使用国内镜像，替换为官方源"
+      backup "$f"
+      # 先替换更长的路径（debian-security / ubuntu-ports），再替换主路径
+      if [[ $OS_ID == debian ]]; then
+        run sed -i -E \
+          -e "s#https?://${CN_MIRROR_RE}/debian-security#http://security.debian.org/debian-security#g" \
+          -e "s#https?://${CN_MIRROR_RE}/debian#http://deb.debian.org/debian#g" "$f"
+      else
+        run sed -i -E \
+          -e "s#https?://${CN_MIRROR_RE}/ubuntu-ports#http://ports.ubuntu.com/ubuntu-ports#g" \
+          -e "s#https?://${CN_MIRROR_RE}/ubuntu#http://archive.ubuntu.com/ubuntu#g" "$f"
+      fi
+    done
+    ok "软件源已切换为官方源"
+  fi
+fi
+
+# ============================================================================
 # 1. 系统更新与基础工具
 # ============================================================================
 if (( DO_UPDATE )); then
   step "1. 系统更新与基础工具"
   run apt-get update -y
-  run apt-get -o Dpkg::Options::=--force-confold upgrade -y
+  # confdef + confold：配置文件冲突时自动选默认/保留旧版，避免升级中途弹窗卡住
+  run apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold upgrade -y
   run apt-get install -y --no-install-recommends \
       curl wget vim htop iotop iftop sysstat lsof net-tools bind9-dnsutils \
       ca-certificates gnupg tree unzip jq tmux chrony \
@@ -312,7 +378,13 @@ if [[ -n "$SWAP_SIZE" ]]; then
   elif [[ -e /swapfile ]]; then
     warn "/swapfile 已存在但未启用，跳过（请手动检查）"
   else
-    run fallocate -l "$SWAP_SIZE" /swapfile
+    # 部分文件系统（如旧版 XFS、某些 overlay）不支持 fallocate 生成 swap，回退到 dd
+    if ! run fallocate -l "$SWAP_SIZE" /swapfile; then
+      warn "fallocate 失败，改用 dd 创建（较慢）"
+      rm -f /swapfile
+      SWAP_MB=$(numfmt --from=iec "$SWAP_SIZE" | awk '{printf "%d", $1/1048576}')
+      run dd if=/dev/zero of=/swapfile bs=1M count="$SWAP_MB" status=progress
+    fi
     run chmod 600 /swapfile
     run mkswap /swapfile
     run swapon /swapfile
@@ -489,6 +561,8 @@ if (( ! DRY_RUN )); then
   echo "  file-max    : $(sysctl -n fs.file-max)"
   echo "  swappiness  : $(sysctl -n vm.swappiness)"
   echo "  Swap        : $(swapon --show --noheadings | awk '{print $1" "$3}' | paste -sd, - || true)"
+  echo "  IPv4 优先   : $(grep -qE '^[[:space:]]*precedence[[:space:]]+::ffff:0:0/96' /etc/gai.conf 2>/dev/null && echo 是 || echo 否)$( [[ -f /etc/apt/apt.conf.d/99force-ipv4 ]] && echo '（apt 仅 IPv4）')"
+  echo "  软件源      : $(grep -hoE '^[^#]*https?://[^/ ]+' /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources 2>/dev/null | grep -oE 'https?://[^/ ]+' | sort -u | paste -sd' ' - || true)"
   if [[ -x "$SPEEDTEST_BIN" ]]; then
     echo "  Speedtest   : $("$SPEEDTEST_BIN" --version 2>/dev/null | head -n1 || true)（运行 speedtest 测速）"
   fi
@@ -501,5 +575,6 @@ echo "回滚方法：删除以下文件后重启"
 echo "  /etc/sysctl.d/99-sysopt.conf  /etc/security/limits.d/99-sysopt.conf"
 echo "  /etc/systemd/{system,user,journald}.conf.d/99-sysopt.conf"
 echo "  /etc/udev/rules.d/60-sysopt-ioscheduler.rules  /etc/modules-load.d/99-sysopt-bbr.conf"
-echo "  /etc/ssh/sshd_config.d/99-sysopt.conf（如启用）"
+echo "  /etc/ssh/sshd_config.d/99-sysopt.conf（如启用）  /etc/apt/apt.conf.d/99force-ipv4"
+echo "  /etc/gai.conf 中的 'precedence ::ffff:0:0/96  100' 一行；软件源原文件见备份目录"
 echo "卸载 Speedtest：rm -rf ${SPEEDTEST_BIN} ${SPEEDTEST_HOME} /usr/local/share/man/man5/speedtest.5"
