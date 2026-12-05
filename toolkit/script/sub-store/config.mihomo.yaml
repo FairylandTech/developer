@@ -45,18 +45,21 @@ tun:
   auto-detect-interface: true
 
 hosts:
-  # Mullvad 公布的 DoH 地址，保留域名用于 TLS 证书校验
   dns.mullvad.net: 194.242.2.2
+  dns.google: 8.8.8.8
+  cloudflare-dns.com: 1.1.1.1
+  dns.alidns.com: 223.5.5.5
+  doh.pub: 119.29.29.29
 
 dns:
-  enable: true # 启用 Clash 内置 DNS，接管本机 DNS 查询
-  listen: 0.0.0.0:53 # 本地 DNS 监听地址，TUN / 系统代理都靠它拦截查询
-  ipv6: false # 不解析 AAAA 记录，防止 IPv6 绕过代理泄漏真实 IP
-  prefer-h3: false # DoH 使用基于 TCP 的 HTTPS
-  use-hosts: true # 先查配置里的 hosts 映射，再去问上游
-  enhanced-mode: fake-ip # 假 IP 模式：先返回 198.18.x.x 假 IP，真正连的时候再按域名分流，本地不做真实解析，防污染
-  fake-ip-range: 198.18.0.1/16 # 假 IP 段，保留地址，不会和真实 IP 冲突
-  # 不走 fake-ip 的例外域名：内网、时间同步、STUN 穿透、微软连通性检测，这些拿假 IP 会坏
+  enable: true
+  listen: 0.0.0.0:53
+  ipv6: false
+  prefer-h3: false
+  use-hosts: true
+  respect-rules: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
     - "*.lan"
     - "*.local"
@@ -69,34 +72,20 @@ dns:
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
 
-  # 引导 DNS：只用来解析上面 DoH 主机名本身（如 cloudflare-dns.com）
-  # 必须是纯 IP，不能填 system / 域名，否则会死循环
-  # 这一步只查 DoH 主机名，不查你访问的网站
   default-nameserver:
     - 223.5.5.5
+    - 119.29.29.29
 
-  # 主解析器：境外 DoH，强制走代理（#Proxy）
-  # 查询本身也走美国出口，本地运营商看不到你查了什么域名
   nameserver:
     - "https://dns.google/dns-query#Proxy"
     - "https://cloudflare-dns.com/dns-query#Proxy"
-
-  # 回退解析器：主解析器返回 CN IP / 被污染时，再用境外 DoH 重查一次
   fallback:
     - "https://dns.google/dns-query#Proxy"
     - "https://cloudflare-dns.com/dns-query#Proxy"
-    - "tls://1.1.1.1:853#Proxy" # DoT 备用，Cloudflare 1.1.1.1
-  # 什么时候触发回退：主解析结果是 CN IP，或域名在 GFW 列表里
-  fallback-filter:
-    geoip: true
-    geoip-code: CN
-    ipcidr:
-      - 240.0.0.0/4 # 保留地址段，明显是污染结果
-      - 0.0.0.0/8
-    geosite:
-      - gfw
 
-  # 按域名分流解析：国内走国内 DoH（直连，快、CDN 对），境外走境外 DoH（走代理）
+  # 想测试完全干净，就删掉下面 cn 分支，全部走 #Proxy
+  # 代价：国内网站 CDN 会变慢、可能拿到美国 IP
+  # 想保留国内速度，就保留它，接受测试里出现阿里解析器
   nameserver-policy:
     "geosite:cn,private":
       - https://dns.alidns.com/dns-query
@@ -105,15 +94,10 @@ dns:
       - "https://cloudflare-dns.com/dns-query#Proxy"
       - "https://dns.google/dns-query#Proxy"
 
-  # 解析代理节点域名专用：不能走代理（鸡生蛋问题），只能直连
-  # 直连的加密 DoH。Mullvad 通过 hosts 指定地址，不依赖引导 DNS 解析
   proxy-server-nameserver:
     - https://dns.mullvad.net/dns-query
     - https://1.1.1.1/dns-query
     - https://8.8.8.8/dns-query
-
-  # 直连域名专用：只给 DIRECT 规则的域名用，国内 DoH 就够了
-  # 不能填 system，system 就是本地运营商 DNS
   direct-nameserver:
     - https://dns.alidns.com/dns-query
     - https://doh.pub/dns-query
