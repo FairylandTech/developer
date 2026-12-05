@@ -45,11 +45,11 @@ tun:
   auto-detect-interface: true
 
 hosts:
+  # DoH 主机名写死 IP，就不用靠 default-nameserver 明文去解析它们
   dns.mullvad.net: 194.242.2.2
   dns.google: 8.8.8.8
   cloudflare-dns.com: 1.1.1.1
-  dns.alidns.com: 223.5.5.5
-  doh.pub: 119.29.29.29
+  one.one.one.one: 1.1.1.1
 
 dns:
   enable: true
@@ -57,13 +57,14 @@ dns:
   ipv6: false
   prefer-h3: false
   use-hosts: true
-  respect-rules: true
+  respect-rules: true # 核心：DNS 跟随 rules 走，不再按 nameserver-policy 直连
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
     - "*.lan"
     - "*.local"
     - "*.localdomain"
+    - "*.home.arpa"
     - "localhost"
     - "+.pool.ntp.org"
     - "time.*.com"
@@ -71,36 +72,58 @@ dns:
     - "stun.*.*"
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
+    # 你的 rule-providers 里有 fakeipfilter-cn / fakeipfilter-not-cn
+    # Mihomo 新版才支持下面两行，老版不支持会报错，不确定就保持注释
+    # - "rule-set:fakeipfilter-cn"
+    # - "rule-set:fakeipfilter-not-cn"
 
+  # 引导 DNS：只用来解析 DoH 主机名，不查你访问的网站
+  # 不用 223.5.5.5，只留 Cloudflare / Google
+  default-nameserver:
+    - 1.1.1.1
+    - 8.8.8.8
+
+  # 主解析器：全部走代理
   nameserver:
     - "https://dns.google/dns-query#Proxy"
     - "https://cloudflare-dns.com/dns-query#Proxy"
 
-  nameserver:
-    - "https://dns.google/dns-query#Proxy"
-    - "https://cloudflare-dns.com/dns-query#Proxy"
+  # 回退解析器：主解析返回 CN IP / 被污染时再查一次，同样走代理
   fallback:
     - "https://dns.google/dns-query#Proxy"
     - "https://cloudflare-dns.com/dns-query#Proxy"
+    - "tls://1.1.1.1:853#Proxy"
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+      - 240.0.0.0/4
+      - 0.0.0.0/8
+    geosite:
+      - gfw
 
-  # 想测试完全干净，就删掉下面 cn 分支，全部走 #Proxy
-  # 代价：国内网站 CDN 会变慢、可能拿到美国 IP
-  # 想保留国内速度，就保留它，接受测试里出现阿里解析器
+  # 分流解析：cn 也不直连了，全部走代理 DoH
+  # 想恢复国内速度，就把 cn 这两行改回阿里 / 腾讯 DoH，但测试里会再出现中国解析器
   nameserver-policy:
-    "geosite:cn,private":
-      - https://dns.alidns.com/dns-query
-      - https://doh.pub/dns-query
-    "geosite:gfw,geolocation-!cn":
-      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "geosite:private":
+      - system
+    "geosite:cn":
       - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "geosite:gfw,geolocation-!cn":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
 
+  # 解析代理节点域名专用：不能走代理，会鸡生蛋，直连加密 DoH
   proxy-server-nameserver:
     - https://dns.mullvad.net/dns-query
     - https://1.1.1.1/dns-query
     - https://8.8.8.8/dns-query
+
+  # DIRECT 规则的域名也走代理 DoH，不走阿里
   direct-nameserver:
-    - https://dns.alidns.com/dns-query
-    - https://doh.pub/dns-query
+    - "https://dns.google/dns-query#Proxy"
+    - "https://cloudflare-dns.com/dns-query#Proxy"
 
 proxy-groups:
   - name: Proxy
