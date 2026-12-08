@@ -1,115 +1,201 @@
+# =============================================================================
+# Mihomo / Clash Meta 配置 - config.mihomo.yaml
+# 来源: https://raw.githubusercontent.com/FairylandTech/developer/refs/heads/main/toolkit/script/sub-store/config.mihomo.yaml
+# 用途: Sub-Store 模板 + 订阅节点合并后使用,配合 override.mihomo.js 展开节点
+# 注意:
+#   1. YAML 注释以 # 开头,# 后面的内容 Mihomo 不读,只给人看
+#   2. "https://...#Proxy" 里的 #Proxy 不是注释,是值的一部分,
+#      意思是"这次 DNS 查询本身也要走代理",千万别当注释删掉
+#   3. 分流原则: cn 域名走 CN DNS / DIRECT 直连,国外域名走代理 DNS / Proxy
+#      国内 CDN 快,国外走代理防污染;漏测时 cn 出现阿里解析器是正常的
+#   4. 节点域名 bwh-us-ca.server.fairyland.dev 写死在 hosts 里,
+#      因为直连 1.1.1.1:443 被拒、119.29.29.29:443 超时,
+#      不写死 IP 就会出现"解析节点要先连代理,连代理要先解析节点"的死循环
+# =============================================================================
+
+# ===== 全局设置 =====
+# mixed-port: HTTP + SOCKS5 混合入站端口,本地程序填 127.0.0.1:7890 就能走代理
+# allow-lan: true 允许局域网其他设备连进来,bind-address: "*" 监听所有网卡
+# ipv6: false 全局不走 IPv6,避免 IPv6 泄漏 / 规则失效
+# mode: rule 按 rules 规则分流,不是全局代理也不是全局直连
+# unified-delay: true 延迟测试用统一方式测,各组显示的延迟可比
+# tcp-concurrent: true TCP 并发建连,首包更快
+# log-level: info 只记 info 及以上日志,太细的 debug 不记
+# keep-alive-idle / interval: TCP 保活,600 秒空闲、每 15 秒探一次,防长连接被中间设备掐掉
+# profile.store-selected / store-fake-ip: 重启后记住你上次选的节点和 fake-ip 映射
+# 混合入站端口:HTTP 代理和 SOCKS5 共用一个端口
 mixed-port: 7890
+# 允许局域网设备连接本机代理,不只是本机自己用
 allow-lan: true
+# 监听所有网卡地址,包括局域网 IP
 bind-address: "*"
+# 全局禁用 IPv6,避免 IPv6 绕过规则泄漏
 ipv6: false
+# 分流模式:按 rules 逐条匹配,不是全局代理也不是全局直连
 mode: rule
+# 延迟测试统一口径,不同组的延迟数字可以直接比
 unified-delay: true
+# TCP 并发建连,多个 IP 同时试,哪个快用哪个
 tcp-concurrent: true
+# 日志级别:info,只记正常+警告+错误,不记 debug 细节
 log-level: info
+# TCP 保活:连接空闲 600 秒后开始探活
 keep-alive-idle: 600
+# TCP 保活:每 15 秒探一次,防长连接被运营商掐掉
 keep-alive-interval: 15
 profile:
+  # 重启后记住上次手动选的节点
   store-selected: true
+  # 重启后记住 fake-ip 映射,域名和假 IP 对应关系不变
   store-fake-ip: true
 
+# ===== 流量嗅探 sniffer =====
+# 不看端口猜流量,而是看流量内容里的域名(HTTP Host / TLS SNI / QUIC SNI),
+# 这样即使走了 443 端口、IP 是 CDN,也能按域名分流,不会误判
+# override-destination: true 嗅探到域名后,用域名代替 IP 去匹配规则
+# skip-domain: 米家云、苹果推送不嗅探,避免误判 / 隐私问题
 sniffer:
+  # 开启本功能
   enable: true
   sniff:
     HTTP:
       ports:
-        - "80"
-        - "8080-8880"
+        - "80"  # HTTP 80 端口嗅探
+        - "8080-8880"  # HTTP 8080-8880 端口嗅探
+      # 嗅探到域名后,用域名代替 IP 去匹配规则
       override-destination: true
     TLS:
       ports:
-        - "443"
-        - "8443"
+        - "443"  # TLS / QUIC 443 端口嗅探
+        - "8443"  # TLS / QUIC 8443 端口嗅探
     QUIC:
       ports:
-        - "443"
-        - "8443"
+        - "443"  # TLS / QUIC 443 端口嗅探
+        - "8443"  # TLS / QUIC 8443 端口嗅探
   skip-domain:
-    - "Mijia Cloud"
-    - "+.push.apple.com"
+    - "Mijia Cloud"  # 米家云,不嗅探
+    - "+.push.apple.com"  # 苹果推送,不嗅探
 
+# ===== TUN 虚拟网卡 =====
+# enable: true 接管整个系统流量,不只是浏览器,所有 App 都走 Mihomo
+# stack: mixed 混合协议栈;内核 > v1.19.31 可改 mips 自研栈,理论性能更好
+# dns-mode: hijack TUN 把系统 DNS 劫持到 Mihomo 的 53 端口
+# dns-hijack: any:53 / tcp://any:53 所有 53 端口 DNS 查询都劫进来,不让 App 绕过 Mihomo
+# auto-route / strict-route: 自动加路由表,严格按路由表走,不漏网
+# auto-redirect / auto-detect-interface: 自动重定向、自动识别出口网卡
 tun:
-  enable: true
+  # 开启本功能
+  enable: true  # 开启 TUN,接管系统全部流量
+  # TUN 协议栈:mixed 混合栈,兼容性最好
   stack: mixed  # 如果内核版本大于v1.19.31，此处可以改为自研协议栈 mips，理论上性能更好。
+  # TUN 的 DNS 模式:hijack 劫持,系统 DNS 指向 Mihomo
   dns-mode: hijack  # Mihomo v1.19.33+ 将 TUN 地址设为系统 DNS。
   dns-hijack:
-    - any:53
-    - tcp://any:53
+    - any:53  # 劫持所有 UDP 53 端口 DNS
+    - tcp://any:53  # 劫持所有 TCP 53 端口 DNS
+  # 自动往系统路由表里加 TUN 路由
   auto-route: true
+  # 严格路由:只按路由表走,不走默认网关漏网
   strict-route: true
+  # 自动把流量重定向进 TUN
   auto-redirect: true
+  # 自动识别当前出口网卡(有线/Wi-Fi/手机热点切换时)
   auto-detect-interface: true
 
+# ===== 静态 hosts:域名写死 IP,查 DNS 之前先看这里 =====
+# DoH 主机名写死 IP,就不用靠 default-nameserver 明文去解析它们
+# dns.mullvad.net / dns.google / cloudflare-dns.com / one.one.one.one: DoH 服务器
+# dns.alidns.com / doh.pub: 阿里 / 腾讯 DoH 服务器,解析 cn 域名用
+# bwh-us-ca.server.fairyland.dev: 144.34.158.208 节点服务器,写死 IP 破解鸡生蛋死循环
+#   注意:这个 IP TTL 只有 300 秒,节点换 IP 后要重新查 https://dns.google/resolve?name=bwh-us-ca.server.fairyland.dev&type=A 再改
 hosts:
+  # Mullvad DoH 服务器
   dns.mullvad.net: 194.242.2.2
+  # Google DoH 服务器
   dns.google: 8.8.8.8
+  # Cloudflare DoH 服务器
   cloudflare-dns.com: 1.1.1.1
+  # Cloudflare DoH 备用域名
   one.one.one.one: 1.1.1.1
+  # 阿里 DoH 服务器,解析 cn 域名用
   dns.alidns.com: 223.5.5.5
+  # 腾讯 DoH 服务器,解析 cn 域名用
   doh.pub: 119.29.29.29
   # 关键：节点域名写死 IP，不再靠 DNS 去解析它
+  # 节点服务器 BWH 美国加州,写死 IP 破解解析死循环
   bwh-us-ca.server.fairyland.dev: 144.34.158.208
 
+# ===== DNS:收到查询后自动走的流程 =====
+# 1. 先看 hosts,有就直接返回;2. fake-ip-filter 里的域名不给假 IP,直接真解析
+# 3. respect-rules 按分流规则选解析器:DIRECT 用 direct-nameserver,Proxy 用 nameserver
+# 4. nameserver-policy 再按 geosite 覆盖:cn 用阿里/腾讯,国外/GFW 用代理 DoH
+# 5. 结果不对(CN IP / GFW 域名 / 保留 IP)就走 fallback 再查一次防污染
 dns:
-  enable: true
-  listen: 0.0.0.0:53
-  ipv6: false
-  prefer-h3: false
-  use-hosts: true
-  respect-rules: true
-  enhanced-mode: fake-ip
-  fake-ip-range: 198.18.0.1/16
+  # 开启本功能
+  enable: true  # 开启 DNS 服务
+  # DNS 监听地址:所有网卡的 53 端口,系统 DNS 查询都发到这里
+  listen: 0.0.0.0:53  # DNS 监听地址和端口
+  # DNS 不查 AAAA、不返回 IPv6 地址
+  ipv6: false  # 不查 AAAA、不返回 IPv6
+  # DoH 不优先用 HTTP/3,用 HTTP/2 更稳
+  prefer-h3: false  # DoH 不优先用 HTTP/3
+  # DNS 先查 hosts,写死的直接返回,不再问上游
+  use-hosts: true  # 先查 hosts,写死的直接返回
+  # DNS 也要按分流规则选解析器,核心开关,关了就全走同一套 DNS
+  respect-rules: true  # DNS 按分流规则选解析器,核心开关
+  # DNS 增强模式:先回假 IP,真连接时再解析真实 IP
+  enhanced-mode: fake-ip  # 先回假 IP,真连接时再解析真实 IP
+  # 假 IP 段:198.18.0.1-198.18.255.254,保留地址,不会和真实 IP 冲突
+  fake-ip-range: 198.18.0.1/16  # 假 IP 段,保留地址
   fake-ip-filter:
-    - "*.lan"
-    - "*.local"
-    - "*.localdomain"
-    - "localhost"
-    - "+.pool.ntp.org"
-    - "time.*.com"
-    - "ntp.*.com"
-    - "stun.*.*"
-    - "+.msftconnecttest.com"
-    - "+.msftncsi.com"
-    - "+.server.fairyland.dev"
-    - "gemini.google.com"
+    - "*.lan"  # 内网 .lan 域名,不给假 IP
+    - "*.local"  # 内网 .local 域名,不给假 IP
+    - "*.localdomain"  # 内网 .localdomain,不给假 IP
+    - "localhost"  # 本机,不给假 IP
+    - "+.pool.ntp.org"  # NTP 时间同步,不给假 IP
+    - "time.*.com"  # 时间同步域名,不给假 IP
+    - "ntp.*.com"  # NTP 时间同步,不给假 IP
+    - "stun.*.*"  # STUN 打洞,不给假 IP
+    - "+.msftconnecttest.com"  # 微软连通性检测,不给假 IP
+    - "+.msftncsi.com"  # 微软网络状态检测,不给假 IP
+    - "+.server.fairyland.dev"  # 自家服务器,SSH 用真实 IP,不给假 IP
+    - "gemini.google.com"  # Gemini,用真实 IP,不给假 IP
 
   # 代理起来之前用的解析器，改回明文 53，不要用 443 的 DoH
   default-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - 223.5.5.5  # 阿里 DNS,明文 53
+    - 119.29.29.29  # 腾讯 DNS,明文 53
 
   nameserver:
-    - "https://dns.google/dns-query#Proxy"
-    - "https://cloudflare-dns.com/dns-query#Proxy"
+    - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
+    - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
   fallback:
-    - "tls://1.1.1.1:853#Proxy"
-    - "tls://8.8.8.8:853#Proxy"
+    - "tls://1.1.1.1:853#Proxy"  # Cloudflare DoT 备胎,走代理
+    - "tls://8.8.8.8:853#Proxy"  # Google DoT 备胎,走代理
   fallback-filter:
-    geoip-code: CN
+    geoip-code: CN  # 返回 CN IP 就走 fallback
     geosite:
-      - gfw
+      - gfw  # GFW 域名走 fallback
     ipcidr:
-      - 240.0.0.0/4
+      - 240.0.0.0/4  # 返回保留 IP 就走 fallback
 
   nameserver-policy:
-    "geosite:cn,private":
-      - 223.5.5.5
-      - 119.29.29.29
-    "geosite:gfw,geolocation-!cn":
-      - "https://cloudflare-dns.com/dns-query#Proxy"
-      - "https://dns.google/dns-query#Proxy"
+    "geosite:cn,private":  # cn / 内网域名,用下面这套解析器
+      - 223.5.5.5  # 阿里 DNS,明文 53
+      - 119.29.29.29  # 腾讯 DNS,明文 53
+    "geosite:gfw,geolocation-!cn":  # GFW / 非中国域名,用下面这套解析器
+      - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
+      - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
 
   proxy-server-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - 223.5.5.5  # 阿里 DNS,明文 53
+    - 119.29.29.29  # 腾讯 DNS,明文 53
   direct-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - 223.5.5.5  # 阿里 DNS,明文 53
+    - 119.29.29.29  # 腾讯 DNS,明文 53
 
+# ===== 策略组 proxy-groups =====
+# 手动选节点,include-all 自动包含订阅全部节点
 proxy-groups:
   - name: Proxy
     type: select
@@ -226,6 +312,8 @@ proxy-groups:
     include-all: true
 
 # 规则匹配
+# ===== 分流规则 rules:按顺序匹配,第一条命中就停,后面的不再看 =====
+# 所以顺序很重要:先拒绝 53/853、内网直连、国内直连,再拒绝广告,最后才是按服务分流
 rules:
   # TUN 优先接管 53 端口，进入分流的 53/853 连接一律拒绝。
   - "DST-PORT,53/853,REJECT"
@@ -312,53 +400,60 @@ rules:
   - "IP-CIDR6,2607:6bc0::/32,Claude,no-resolve"
   - "IP-ASN,399358,Claude,no-resolve"
 
-  - "RULE-SET,ai,AI"
-  - "RULE-SET,youtube,YouTube"
-  - "RULE-SET,google,Google"
-  - "RULE-SET,google-ip,Google"
-  - "RULE-SET,github,GitHub"
-  - "RULE-SET,onedrive,OneDrive"
-  - "RULE-SET,microsoft,Microsoft"
-  - "RULE-SET,microsoft-cn,Microsoft CN"
-  - "RULE-SET,apple,Apple"
-  - "RULE-SET,apple-ip,Apple"
-  - "RULE-SET,apple-cn,Apple CN"
-  - "RULE-SET,telegram,Telegram"
-  - "RULE-SET,telegram-ip,Telegram"
-  - "RULE-SET,tiktok,TikTok"
-  - "RULE-SET,netflix,NETFLIX"
-  - "RULE-SET,netflix-ip,NETFLIX"
-  - "RULE-SET,paypal,Wallet"
-  - "RULE-SET,binance,Wallet"
-  - "RULE-SET,okx,Wallet"
-  - "RULE-SET,usd,Wallet"
-  - "RULE-SET,steam,Steam"
-  - "RULE-SET,steam-cn,Steam CN"
+  - "RULE-SET,ai,AI"  # AI 服务走 AI 组
+  - "RULE-SET,youtube,YouTube"  # YouTube 走 YouTube 组
+  - "RULE-SET,google,Google"  # Google 走 Google 组
+  - "RULE-SET,google-ip,Google"  # Google IP 段走 Google 组
+  - "RULE-SET,github,GitHub"  # GitHub 走 GitHub 组
+  - "RULE-SET,onedrive,OneDrive"  # OneDrive 走 OneDrive 组
+  - "RULE-SET,microsoft,Microsoft"  # 微软国际版走 Microsoft 组
+  - "RULE-SET,microsoft-cn,Microsoft CN"  # 微软中国区走 Microsoft CN 组
+  - "RULE-SET,apple,Apple"  # 苹果国际版走 Apple 组
+  - "RULE-SET,apple-ip,Apple"  # 苹果 IP 段走 Apple 组
+  - "RULE-SET,apple-cn,Apple CN"  # 苹果中国区走 Apple CN 组
+  - "RULE-SET,telegram,Telegram"  # Telegram 走 Telegram 组
+  - "RULE-SET,telegram-ip,Telegram"  # Telegram IP 段走 Telegram 组
+  - "RULE-SET,tiktok,TikTok"  # TikTok 走 TikTok 组
+  - "RULE-SET,netflix,NETFLIX"  # Netflix 走 NETFLIX 组
+  - "RULE-SET,netflix-ip,NETFLIX"  # Netflix IP 段走 NETFLIX 组
+  - "RULE-SET,paypal,Wallet"  # PayPal 走 Wallet 组
+  - "RULE-SET,binance,Wallet"  # Binance 走 Wallet 组
+  - "RULE-SET,okx,Wallet"  # OKX 走 Wallet 组
+  - "RULE-SET,usd,Wallet"  # 加密货币走 Wallet 组
+  - "RULE-SET,steam,Steam"  # Steam 国际版走 Steam 组
+  - "RULE-SET,steam-cn,Steam CN"  # Steam 中国区走 Steam CN 组
   ### shadowrocket 规则集
-  - "RULE-SET,proxy,Proxy"
-  - "RULE-SET,proxy-patterns,Proxy"
-  - "RULE-SET,not-cn,Proxy"
-  - "RULE-SET,proxy-ip,Proxy"
-  - "MATCH,Miss"
+  - "RULE-SET,proxy,Proxy"  # 代理域名走 Proxy 组
+  - "RULE-SET,proxy-patterns,Proxy"  # 代理域名模式走 Proxy 组
+  - "RULE-SET,not-cn,Proxy"  # 非中国域名走 Proxy 组
+  - "RULE-SET,proxy-ip,Proxy"  # 代理 IP 段走 Proxy 组
+  - "MATCH,Miss"  # 前面都没命中,兜底走 Miss 组
 
 # 规则集 type：可选http/file/inline  behavior：可选domain/ipcidr/classical format：可选yaml/text/mrs
+# ===== 规则集模板 rule-anchor:锚点,给下面 rule-providers 复用,避免每行都重复写 =====
+# ip: IP 段规则,behavior: ipcidr,格式 mrs( Meta 压缩格式,体积小、加载快)
+# domain: 域名规则,behavior: domain,格式 mrs
+# domain_text: 域名规则,格式 text(纯文本列表,每行一个域名)
+# type: http 从网上拉,interval: 86400 每 24 小时更新一次
 rule-anchor:
   ip: &ip
-    type: http
-    interval: 86400
-    behavior: ipcidr
-    format: mrs
+    type: http  # 从网上拉取规则
+    interval: 86400  # 每 24 小时更新一次
+    behavior: ipcidr  # IP 段规则
+    format: mrs  # Meta 压缩格式,体积小
   domain: &domain
-    type: http
-    interval: 86400
-    behavior: domain
-    format: mrs
+    type: http  # 从网上拉取规则
+    interval: 86400  # 每 24 小时更新一次
+    behavior: domain  # 域名规则
+    format: mrs  # Meta 压缩格式,体积小
   domain_text: &domain_text
-    type: http
-    interval: 86400
-    behavior: domain
-    format: text
+    type: http  # 从网上拉取规则
+    interval: 86400  # 每 24 小时更新一次
+    behavior: domain  # 域名规则
+    format: text  # 纯文本格式,每行一条
 
+# ===== 规则集提供者 rule-providers =====
+# 规则列表来源,每 24 小时更新一次
 rule-providers:
   fakeipfilter-cn:
     <<: *domain_text
