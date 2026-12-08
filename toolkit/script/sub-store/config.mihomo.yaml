@@ -45,13 +45,6 @@ tun:
   auto-detect-interface: true
 
 hosts:
-  # DoH 主机名写死 IP，就不用靠 default-nameserver 明文去解析它们
-  dns.mullvad.net: 194.242.2.2
-  dns.google: 8.8.8.8
-  cloudflare-dns.com: 1.1.1.1
-  one.one.one.one: 1.1.1.1
-
-hosts:
   dns.mullvad.net: 194.242.2.2
   dns.google: 8.8.8.8
   cloudflare-dns.com: 1.1.1.1
