@@ -51,13 +51,21 @@ hosts:
   cloudflare-dns.com: 1.1.1.1
   one.one.one.one: 1.1.1.1
 
+hosts:
+  dns.mullvad.net: 194.242.2.2
+  dns.google: 8.8.8.8
+  cloudflare-dns.com: 1.1.1.1
+  one.one.one.one: 1.1.1.1
+  dns.alidns.com: 223.5.5.5
+  doh.pub: 119.29.29.29
+
 dns:
   enable: true
   listen: 0.0.0.0:53
   ipv6: false
   prefer-h3: false
   use-hosts: true
-  respect-rules: true  # 新增，核心
+  respect-rules: true
   enhanced-mode: fake-ip
   fake-ip-range: 198.18.0.1/16
   fake-ip-filter:
@@ -71,21 +79,27 @@ dns:
     - "stun.*.*"
     - "+.msftconnecttest.com"
     - "+.msftncsi.com"
+    - "+.server.fairyland.dev"
+    - "gemini.google.com"
 
+  # 明文 53 只用来兜底，DoH 主机名上面 hosts 已写死，不再靠它
   default-nameserver:
-    - 223.5.5.5
-    - 119.29.29.29
+    - "1.1.1.1"
+    - "8.8.8.8"
 
   nameserver:
     - "https://dns.google/dns-query#Proxy"
     - "https://cloudflare-dns.com/dns-query#Proxy"
   fallback:
-    - "https://dns.google/dns-query#Proxy"
-    - "https://cloudflare-dns.com/dns-query#Proxy"
+    - "tls://1.1.1.1:853#Proxy"
+    - "tls://8.8.8.8:853#Proxy"
+  fallback-filter:
+    geoip-code: "CN"
+    geosite:
+      - "gfw"
+    ipcidr:
+      - "240.0.0.0/4"
 
-  # 想测试完全干净，就删掉下面 cn 分支，全部走 #Proxy
-  # 代价：国内网站 CDN 会变慢、可能拿到美国 IP
-  # 想保留国内速度，就保留它，接受测试里出现阿里解析器
   nameserver-policy:
     "geosite:cn,private":
       - "https://dns.alidns.com/dns-query"
@@ -98,6 +112,7 @@ dns:
     - "https://dns.mullvad.net/dns-query"
     - "https://1.1.1.1/dns-query"
     - "https://8.8.8.8/dns-query"
+  # DIRECT 的 cn 域名走这里，所以保持阿里
   direct-nameserver:
     - "https://dns.alidns.com/dns-query"
     - "https://doh.pub/dns-query"
