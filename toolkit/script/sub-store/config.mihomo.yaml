@@ -51,6 +51,8 @@ hosts:
   one.one.one.one: 1.1.1.1
   dns.alidns.com: 223.5.5.5
   doh.pub: 119.29.29.29
+  # 关键：节点域名写死 IP，不再靠 DNS 去解析它
+  bwh-us-ca.server.fairyland.dev: 144.34.158.208
 
 dns:
   enable: true
@@ -75,10 +77,10 @@ dns:
     - "+.server.fairyland.dev"
     - "gemini.google.com"
 
-  # 明文 53 只用来兜底，DoH 主机名上面 hosts 已写死，不再靠它
+  # 代理起来之前用的解析器，改回明文 53，不要用 443 的 DoH
   default-nameserver:
-    - "1.1.1.1"
-    - "8.8.8.8"
+    - 223.5.5.5
+    - 119.29.29.29
 
   nameserver:
     - "https://dns.google/dns-query#Proxy"
@@ -87,28 +89,26 @@ dns:
     - "tls://1.1.1.1:853#Proxy"
     - "tls://8.8.8.8:853#Proxy"
   fallback-filter:
-    geoip-code: "CN"
+    geoip-code: CN
     geosite:
-      - "gfw"
+      - gfw
     ipcidr:
-      - "240.0.0.0/4"
+      - 240.0.0.0/4
 
   nameserver-policy:
     "geosite:cn,private":
-      - "https://dns.alidns.com/dns-query"
-      - "https://doh.pub/dns-query"
+      - 223.5.5.5
+      - 119.29.29.29
     "geosite:gfw,geolocation-!cn":
       - "https://cloudflare-dns.com/dns-query#Proxy"
       - "https://dns.google/dns-query#Proxy"
 
   proxy-server-nameserver:
-    - "https://dns.mullvad.net/dns-query"
-    - "https://1.1.1.1/dns-query"
-    - "https://8.8.8.8/dns-query"
-  # DIRECT 的 cn 域名走这里，所以保持阿里
+    - 223.5.5.5
+    - 119.29.29.29
   direct-nameserver:
-    - "https://dns.alidns.com/dns-query"
-    - "https://doh.pub/dns-query"
+    - 223.5.5.5
+    - 119.29.29.29
 
 proxy-groups:
   - name: Proxy
