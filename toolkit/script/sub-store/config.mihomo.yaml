@@ -120,9 +120,6 @@ dns:
 proxy-groups:
   - name: Proxy
     type: select
-    url: http://www.gstatic.com/generate_204
-    interval: 300
-    tolerance: 50
     include-all: true
     empty-fallback: REJECT
 
