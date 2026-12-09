@@ -159,8 +159,7 @@ dns:
 
   # 代理起来之前用的解析器，改回明文 53，不要用 443 的 DoH
   default-nameserver:
-    - 223.5.5.5  # 阿里 DNS
-    - 119.29.29.29  # 腾讯 DNS
+    - 223.5.5.5
 
   nameserver:
     - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
@@ -178,18 +177,15 @@ dns:
     "+.chinalco.com.cn":  # 中铝集团域名走系统解析器
       - system
     "geosite:cn,private":  # cn / 内网域名,用下面这套解析器
-      - "223.5.5.5"
-      - "119.29.29.29"
+      - "https://dns.alidns.com/dns-query"
     "geosite:gfw,geolocation-!cn":  # GFW / 非中国域名,用下面这套解析器
       - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
       - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
 
   proxy-server-nameserver:
     - "223.5.5.5"
-    - "119.29.29.29"
   direct-nameserver:
-    - "223.5.5.5"
-    - "119.29.29.29"
+    - "https://dns.alidns.com/dns-query"
   direct-nameserver-follow-policy: true  # 直连 DNS 是否遵循 nameserver-policy
 
 # ===== 策略组 proxy-groups =====
