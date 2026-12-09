@@ -169,7 +169,6 @@ dns:
     - "tls://1.1.1.1:853#Proxy"  # Cloudflare DoT 备胎,走代理
     - "tls://8.8.8.8:853#Proxy"  # Google DoT 备胎,走代理
   fallback-filter:
-    geoip-code: CN  # 返回 CN IP 就走 fallback
     geosite:
       - gfw  # GFW 域名走 fallback
     ipcidr:
@@ -179,8 +178,8 @@ dns:
     "+.chinalco.com.cn":  # 中铝集团域名走系统解析器
       - system
     "geosite:cn,private":  # cn / 内网域名,用下面这套解析器
-      - 223.5.5.5  # 阿里 DNS
-      - 119.29.29.29  # 腾讯 DNS
+      - "https://dns.alidns.com/dns-query"
+      - "https://doh.pub/dns-query"
     "geosite:gfw,geolocation-!cn":  # GFW / 非中国域名,用下面这套解析器
       - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
       - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
@@ -189,8 +188,8 @@ dns:
     - 223.5.5.5  # 阿里 DNS
     - 119.29.29.29  # 腾讯 DNS
   direct-nameserver:
-    - 223.5.5.5  # 阿里 DNS
-    - 119.29.29.29  # 腾讯 DNS
+    - "https://dns.alidns.com/dns-query"
+    - "https://doh.pub/dns-query"
   direct-nameserver-follow-policy: true  # 直连 DNS 是否遵循 nameserver-policy
 
 # ===== 策略组 proxy-groups =====
