@@ -128,12 +128,12 @@ hosts:
 # 4. nameserver-policy 再按 geosite 覆盖:cn 用阿里/腾讯,国外/GFW 用代理 DoH
 # 5. 结果不对(CN IP / GFW 域名 / 保留 IP)就走 fallback 再查一次防污染
 dns:
-  # 开启本功能
-  enable: true  # 开启 DNS 服务
+  # 开启 DNS 服务
+  enable: true
   # DNS 监听地址:所有网卡的 53 端口,系统 DNS 查询都发到这里
-  listen: 0.0.0.0:53  # DNS 监听地址和端口
+  listen: 0.0.0.0:53
   # DNS 不查 AAAA、不返回 IPv6 地址
-  ipv6: false  # 不查 AAAA、不返回 IPv6
+  ipv6: false
   # DoH 不优先用 HTTP/3,用 HTTP/2 更稳
   prefer-h3: false  # DoH 不优先用 HTTP/3
   # DNS 先查 hosts,写死的直接返回,不再问上游
@@ -141,27 +141,26 @@ dns:
   # DNS 也要按分流规则选解析器,核心开关,关了就全走同一套 DNS
   respect-rules: true  # DNS 按分流规则选解析器,核心开关
   # DNS 增强模式:先回假 IP,真连接时再解析真实 IP
-  enhanced-mode: fake-ip  # 先回假 IP,真连接时再解析真实 IP
+  enhanced-mode: fake-ip
   # 假 IP 段:198.18.0.1-198.18.255.254,保留地址,不会和真实 IP 冲突
-  fake-ip-range: 198.18.0.1/16  # 假 IP 段,保留地址
-  fake-ip-filter:
-    - "*.lan"  # 内网 .lan 域名,不给假 IP
-    - "*.local"  # 内网 .local 域名,不给假 IP
-    - "*.localdomain"  # 内网 .localdomain,不给假 IP
-    - "localhost"  # 本机,不给假 IP
-    - "+.pool.ntp.org"  # NTP 时间同步,不给假 IP
-    - "time.*.com"  # 时间同步域名,不给假 IP
-    - "ntp.*.com"  # NTP 时间同步,不给假 IP
-    - "stun.*.*"  # STUN 打洞,不给假 IP
-    - "+.msftconnecttest.com"  # 微软连通性检测,不给假 IP
-    - "+.msftncsi.com"  # 微软网络状态检测,不给假 IP
-    - "+.server.fairyland.dev"  # 自家服务器,SSH 用真实 IP,不给假 IP
-    - "gemini.google.com"  # Gemini,用真实 IP,不给假 IP
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter:  # 不给假 IP 的域名列表
+    - "*.lan"  # 内网 .lan 域名
+    - "*.local"  # 内网 .local 域名
+    - "*.localdomain"  # 内网 .localdomain
+    - "localhost"  # 本机
+    - "+.pool.ntp.org"  # NTP 时间同步
+    - "time.*.com"  # 时间同步域名
+    - "ntp.*.com"  # NTP 时间同步
+    - "stun.*.*"  # STUN 打洞
+    - "+.msftconnecttest.com"  # 微软连通性检测
+    - "+.msftncsi.com"  # 微软网络状态检测
+    - "+.chinalco.com.cn"  # 中铝集团
 
   # 代理起来之前用的解析器，改回明文 53，不要用 443 的 DoH
   default-nameserver:
-    - 223.5.5.5  # 阿里 DNS,明文 53
-    - 119.29.29.29  # 腾讯 DNS,明文 53
+    - 223.5.5.5  # 阿里 DNS
+    - 119.29.29.29  # 腾讯 DNS
 
   nameserver:
     - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
@@ -177,19 +176,22 @@ dns:
       - 240.0.0.0/4  # 返回保留 IP 就走 fallback
 
   nameserver-policy:
+    "+.chinalco.com.cn":  # 中铝集团域名走系统解析器
+      - system
     "geosite:cn,private":  # cn / 内网域名,用下面这套解析器
-      - 223.5.5.5  # 阿里 DNS,明文 53
-      - 119.29.29.29  # 腾讯 DNS,明文 53
+      - 223.5.5.5  # 阿里 DNS
+      - 119.29.29.29  # 腾讯 DNS
     "geosite:gfw,geolocation-!cn":  # GFW / 非中国域名,用下面这套解析器
       - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
       - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
 
   proxy-server-nameserver:
-    - 223.5.5.5  # 阿里 DNS,明文 53
-    - 119.29.29.29  # 腾讯 DNS,明文 53
+    - 223.5.5.5  # 阿里 DNS
+    - 119.29.29.29  # 腾讯 DNS
   direct-nameserver:
-    - 223.5.5.5  # 阿里 DNS,明文 53
-    - 119.29.29.29  # 腾讯 DNS,明文 53
+    - 223.5.5.5  # 阿里 DNS
+    - 119.29.29.29  # 腾讯 DNS
+  direct-nameserver-follow-policy: true  # 直连 DNS 是否遵循 nameserver-policy
 
 # ===== 策略组 proxy-groups =====
 # 手动选节点,include-all 自动包含订阅全部节点
