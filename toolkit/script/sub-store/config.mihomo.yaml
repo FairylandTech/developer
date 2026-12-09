@@ -109,6 +109,7 @@ tun:
 # bwh-us-ca.server.fairyland.dev: 144.34.158.208 节点服务器,写死 IP 破解鸡生蛋死循环
 #   注意:这个 IP TTL 只有 300 秒,节点换 IP 后要重新查 https://dns.google/resolve?name=bwh-us-ca.server.fairyland.dev&type=A 再改
 hosts:
+  bwh-us-ca.server.fairyland.dev: 144.34.158.208
   # Mullvad DoH 服务器
   dns.mullvad.net: 194.242.2.2
   dns.google: 8.8.8.8
