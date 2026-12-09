@@ -324,6 +324,14 @@ rules:
   # - "RULE-SET,direct,DIRECT"
   - "RULE-SET,direct-patterns,DIRECT"
   - "RULE-SET,cn_ip,DIRECT"
+  # 特殊端口和域名直连规则
+  - DST-PORT,22,DIRECT
+  # 腾讯相关直连规则
+  - DOMAIN-KEYWORD,qq,DIRECT
+  - DOMAIN-SUFFIX,meeting.tencent.com,DIRECT
+  # 腾讯会议 IP 直连规则
+  - IP-CIDR,65.49.237.144/16,DIRECT
+  - IP-CIDR,43.130.30.93/16,DIRECT
   # 拒绝规则
   - "RULE-SET,reject,REJECT"
   # 公网 STUN/TURN 与网页共用 Proxy。节点不支持 UDP 时，下一条拒绝同一流量。
