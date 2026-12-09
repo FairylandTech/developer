@@ -121,9 +121,6 @@ hosts:
   dns.alidns.com: 223.5.5.5
   # 腾讯 DoH 服务器,解析 cn 域名用
   doh.pub: 119.29.29.29
-  # 关键：节点域名写死 IP，不再靠 DNS 去解析它
-  # 节点服务器 BWH 美国加州,写死 IP 破解解析死循环
-  bwh-us-ca.server.fairyland.dev: 144.34.158.208
 
 # ===== DNS:收到查询后自动走的流程 =====
 # 1. 先看 hosts,有就直接返回;2. fake-ip-filter 里的域名不给假 IP,直接真解析
@@ -329,9 +326,6 @@ rules:
   # 腾讯相关直连规则
   - DOMAIN-KEYWORD,qq,DIRECT
   - DOMAIN-SUFFIX,meeting.tencent.com,DIRECT
-  # 腾讯会议 IP 直连规则
-  - IP-CIDR,65.49.237.144/16,DIRECT
-  - IP-CIDR,43.130.30.93/16,DIRECT
   # 拒绝规则
   - "RULE-SET,reject,REJECT"
   # 公网 STUN/TURN 与网页共用 Proxy。节点不支持 UDP 时，下一条拒绝同一流量。
