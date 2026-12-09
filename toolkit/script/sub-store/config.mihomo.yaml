@@ -111,16 +111,12 @@ tun:
 hosts:
   # Mullvad DoH 服务器
   dns.mullvad.net: 194.242.2.2
-  # Google DoH 服务器
   dns.google: 8.8.8.8
-  # Cloudflare DoH 服务器
   cloudflare-dns.com: 1.1.1.1
-  # Cloudflare DoH 备用域名
   one.one.one.one: 1.1.1.1
-  # 阿里 DoH 服务器,解析 cn 域名用
   dns.alidns.com: 223.5.5.5
-  # 腾讯 DoH 服务器,解析 cn 域名用
   doh.pub: 119.29.29.29
+  localhost.weixin.qq.com: 127.0.0.1  # 微信本地服务, 网页快捷登录
 
 # ===== DNS:收到查询后自动走的流程 =====
 # 1. 先看 hosts,有就直接返回;2. fake-ip-filter 里的域名不给假 IP,直接真解析
@@ -155,7 +151,9 @@ dns:
     - "stun.*.*"  # STUN 打洞
     - "+.msftconnecttest.com"  # 微软连通性检测
     - "+.msftncsi.com"  # 微软网络状态检测
+    - "+.fairyland.dev"
     - "+.chinalco.com.cn"  # 中铝集团
+    - "gemini.google.com"  # Google Gemini 服务，撞fake-IP
 
   # 代理起来之前用的解析器，改回明文 53，不要用 443 的 DoH
   default-nameserver:
@@ -165,8 +163,8 @@ dns:
     - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
     - "https://cloudflare-dns.com/dns-query#Proxy"  # Cloudflare DoH,走代理
   fallback:
-    - "tls://1.1.1.1:853#Proxy"  # Cloudflare DoT 备胎,走代理
-    - "tls://8.8.8.8:853#Proxy"  # Google DoT 备胎,走代理
+    - "https://1.1.1.1/dns-query#Proxy"
+    - "https://8.8.8.8/dns-query#Proxy"
   fallback-filter:
     geosite:
       - gfw  # GFW 域名走 fallback
@@ -183,7 +181,7 @@ dns:
       - "https://dns.google/dns-query#Proxy"  # Google DoH,走代理
 
   proxy-server-nameserver:
-    - "223.5.5.5"
+    - "https://dns.alidns.com/dns-query"
   direct-nameserver:
     - "https://dns.alidns.com/dns-query"
   direct-nameserver-follow-policy: true  # 直连 DNS 是否遵循 nameserver-policy
