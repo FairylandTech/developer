@@ -330,6 +330,7 @@ rules:
   - "DST-PORT,3478-3481/5349-5350/19302-19309,Proxy"
   - "DST-PORT,3478-3481/5349-5350/19302-19309,REJECT"
   # 自定义
+  - "DOMAIN-SUFFIX,semisugar.eu.cc,DIRECT"  # 自有域名
   - "DOMAIN-SUFFIX,fairyland.dev,DIRECT"  # 自有域名
   - "DOMAIN-SUFFIX,semi.sarl,DIRECT"  # 自有域名
   - "DOMAIN-KEYWORD,kylincloud,DIRECT"  # kylin
