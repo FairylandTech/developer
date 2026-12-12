@@ -313,6 +313,9 @@ rules:
   # 内网、保留地址、私有 IP 直连，避免泄漏真实 IP
   - "RULE-SET,private,DIRECT"
   - "RULE-SET,private-ip,DIRECT,no-resolve"
+  # 修复 Android Google Play 问题
+  - "DOMAIN-SUFFIX,googlevideo.com,Google"
+  - "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google"
   # 国内域名、国内 IP 直连，避免污染与 GFW 阻断
   # - "RULE-SET,direct,DIRECT"
   - "RULE-SET,direct-patterns,DIRECT"
