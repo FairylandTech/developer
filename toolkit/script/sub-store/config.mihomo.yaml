@@ -313,15 +313,24 @@ rules:
   # 内网、保留地址、私有 IP 直连，避免泄漏真实 IP
   - "RULE-SET,private,DIRECT"
   - "RULE-SET,private-ip,DIRECT,no-resolve"
-  # 修复 Android Google Play 问题
-  - "DOMAIN-SUFFIX,googlevideo.com,Google"
-  - "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google"
+  # YouTube / Google Play 下载修复:必须排在 direct-patterns 和 cn_ip 前面。
+  # direct-patterns 会把 sn-j5o 等 googlevideo 国内缓存节点送 DIRECT,直连超时;
+  # cn_ip 会把解析到国内缓存 IP 的 Google 下载连接送 DIRECT,Play 就会一直等待下载。
+  # googlevideo 别名域名 xn--ngstr-lra8j.com 不一定在 geosite youtube 里,所以单独写。
   - "DOMAIN-SUFFIX,googlevideo.com,YouTube"
   - "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,YouTube"
   - "DOMAIN-SUFFIX,gvt1.com,Google"
+  - "DOMAIN-SUFFIX,gvt2.com,Google"
+  - "DOMAIN-SUFFIX,gvt3.com,Google"
   - "DOMAIN-SUFFIX,dl.google.com,Google"
+  - "DOMAIN-SUFFIX,dl-ssl.google.com,Google"
   - "DOMAIN-SUFFIX,android.clients.google.com,Google"
   - "DOMAIN-SUFFIX,play.googleapis.com,Google"
+  - "DOMAIN-SUFFIX,play.google.com,Google"
+  - "DOMAIN-SUFFIX,ggpht.com,Google"
+  - "RULE-SET,youtube,YouTube"  # YouTube 走 YouTube 组
+  - "RULE-SET,google,Google"  # Google 走 Google 组
+  - "RULE-SET,google-ip,Google"  # Google IP 段走 Google 组,排在 cn_ip 前面防国内缓存 IP 被直连抢走
   # 国内域名、国内 IP 直连，避免污染与 GFW 阻断
   # - "RULE-SET,direct,DIRECT"
   - "RULE-SET,direct-patterns,DIRECT"
@@ -409,9 +418,6 @@ rules:
   - "IP-ASN,399358,Claude,no-resolve"
 
   - "RULE-SET,ai,AI"  # AI 服务走 AI 组
-  - "RULE-SET,youtube,YouTube"  # YouTube 走 YouTube 组
-  - "RULE-SET,google,Google"  # Google 走 Google 组
-  - "RULE-SET,google-ip,Google"  # Google IP 段走 Google 组
   - "RULE-SET,github,GitHub"  # GitHub 走 GitHub 组
   - "RULE-SET,onedrive,OneDrive"  # OneDrive 走 OneDrive 组
   - "RULE-SET,microsoft,Microsoft"  # 微软国际版走 Microsoft 组
