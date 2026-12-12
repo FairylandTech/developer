@@ -175,6 +175,29 @@ dns:
   nameserver-policy:
     "+.chinalco.com.cn":  # 中铝集团域名走系统解析器
       - system
+    # Google Play 下载 / YouTube 视频域名:强制走代理 DoH 解析,拿到和代理出口匹配的海外 CDN IP。
+    # 若被 geosite:cn 分支用阿里 DNS 解析成国内缓存 IP,再经海外节点拨号会超时,Play 就一直等待下载。
+    "+.googlevideo.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.xn--ngstr-lra8j.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.gvt1.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.gvt2.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.gvt3.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.googleapis.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
+    "+.ggpht.com":
+      - "https://dns.google/dns-query#Proxy"
+      - "https://cloudflare-dns.com/dns-query#Proxy"
     "geosite:cn,private":  # cn / 内网域名,用下面这套解析器
       - "https://dns.alidns.com/dns-query"
     "geosite:gfw,geolocation-!cn":  # GFW / 非中国域名,用下面这套解析器
@@ -210,14 +233,12 @@ proxy-groups:
   - name: YouTube
     type: select
     proxies:
-      - Proxy
-    include-all: true
+      - Proxy  # 只跟随 Proxy 组选的节点,不单独选,避免停在死节点上导致 Play 一直等待下载
 
   - name: Google
     type: select
     proxies:
-      - Proxy
-    include-all: true
+      - Proxy  # 只跟随 Proxy 组选的节点,不单独选,避免停在死节点上导致 Play 一直等待下载
 
   - name: GitHub
     type: select
@@ -441,7 +462,7 @@ rules:
   - "RULE-SET,proxy-patterns,Proxy"  # 代理域名模式走 Proxy 组
   - "RULE-SET,not-cn,Proxy"  # 非中国域名走 Proxy 组
   - "RULE-SET,proxy-ip,Proxy"  # 代理 IP 段走 Proxy 组
-  - "MATCH,Miss"  # 前面都没命中,兜底走 Miss 组
+  - "MATCH,Proxy"  # 前面都没命中,兜底走 Proxy;不再走 Miss 组,防止 Miss 被选成 DIRECT 时未命中域名直连失败
 
 # 规则集 type：可选http/file/inline  behavior：可选domain/ipcidr/classical format：可选yaml/text/mrs
 # ===== 规则集模板 rule-anchor:锚点,给下面 rule-providers 复用,避免每行都重复写 =====
