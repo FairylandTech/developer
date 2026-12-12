@@ -316,6 +316,12 @@ rules:
   # 修复 Android Google Play 问题
   - "DOMAIN-SUFFIX,googlevideo.com,Google"
   - "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google"
+  - "DOMAIN-SUFFIX,googlevideo.com,YouTube"
+  - "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,YouTube"
+  - "DOMAIN-SUFFIX,gvt1.com,Google"
+  - "DOMAIN-SUFFIX,dl.google.com,Google"
+  - "DOMAIN-SUFFIX,android.clients.google.com,Google"
+  - "DOMAIN-SUFFIX,play.googleapis.com,Google"
   # 国内域名、国内 IP 直连，避免污染与 GFW 阻断
   # - "RULE-SET,direct,DIRECT"
   - "RULE-SET,direct-patterns,DIRECT"
