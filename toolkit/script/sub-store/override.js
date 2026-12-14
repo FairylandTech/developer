@@ -52,7 +52,7 @@ function parseTitle(title) {
 }
 
 function operator(proxies) {
-  const offlineTitle = 'AAA·搬砖专线直达洛杉矶';
+  const offlineTitle = 'AAA·搬砖专线直达洛杉矶 @ByHean';
   const offlineNode = {
     name: '✈️ ' + offlineTitle,
     type: 'ss',
