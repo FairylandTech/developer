@@ -1,4 +1,5 @@
 const vendorCodes = new Map([
+  ['ppflight', 'S00'],
   ['bwh', 'S01'],
   ['raksmart', 'S11'],
   ['fuidc', 'S12'],
