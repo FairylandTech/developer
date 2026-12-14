@@ -52,9 +52,9 @@ function parseTitle(title) {
 }
 
 function operator(proxies) {
-  const offlineTitle = 'AAA·搬砖专线直达洛杉矶 @ByHean';
+  const offlineTitle = 'AAA·搬砖专线直达洛杉矶·';
   const offlineNode = {
-    name: '✈️ ' + offlineTitle,
+    name: '✈️ ' + offlineTitle + '@ByHean',
     type: 'ss',
     server: 'offline.invalid',
     port: 443,
