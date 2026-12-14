@@ -1,9 +1,12 @@
 const vendorCodes = new Map([
   ['ppflight', 'S00'],
-  ['bwh', 'S01'],
-  ['raksmart', 'S11'],
-  ['fuidc', 'S12'],
-  ['aws', 'S31'],
+  ['zorocloud', 'S01'],
+  ['bwh', 'S02'],
+  ['aliyun', 'S31'],
+  ['aws', 'S41'],
+  ['lcayun', 'S91'],
+  ['fuidc', 'S92'],
+  ['raksmart', 'S93'],
 ]);
 
 const protocolCodes = new Map([
