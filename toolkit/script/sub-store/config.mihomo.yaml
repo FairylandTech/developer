@@ -110,6 +110,8 @@ tun:
 #   注意:这个 IP TTL 只有 300 秒,节点换 IP 后要重新查 https://dns.google/resolve?name=bwh-us-ca.server.fairyland.dev&type=A 再改
 hosts:
   bwh-us-ca.server.fairyland.dev: 144.34.158.208
+  zorocloud-us-ca.server.fairyland.dev: "154.44.12.30"
+  ppflight-us-ca-server.fairyland.dev: "68.164.90.37"
   # Mullvad DoH 服务器
   dns.mullvad.net: 194.242.2.2
   dns.google: 8.8.8.8
